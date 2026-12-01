@@ -12,8 +12,11 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 
-# Compose may override this with APP_UID and APP_GID so mounted secret files stay readable.
-RUN useradd --system --uid 10001 --no-create-home app
+# Render mounts Docker secret files for group 1000. Add the app user to that group;
+# Compose may override the runtime user with APP_UID and APP_GID for local secret files.
+RUN if ! getent group 1000 >/dev/null; then groupadd --gid 1000 render-secrets; fi \
+    && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin app \
+    && usermod --append --groups 1000 app
 USER 10001
 
 EXPOSE 8000
