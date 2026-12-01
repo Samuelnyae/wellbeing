@@ -33,7 +33,8 @@ services:
       - key: JWT_SECRET_FILE
         value: /etc/secrets/jwt_secret
 
-  - type: static
+  - type: web
+    runtime: static
     name: wellbeing-frontend
     rootDir: frontend
     buildCommand: npm ci && npm run build
