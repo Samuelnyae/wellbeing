@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: wellbeing-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    initialDeployHook: python -m app.bootstrap_demo
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: wellbeing-db
+          property: host
+      - key: PORT
+        value: "10000"
+      - key: DB_PORT
+        fromDatabase:
+          name: wellbeing-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: wellbeing-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: wellbeing-db
+          property: user
+      - key: DB_PASSWORD_FILE
+        value: /etc/secrets/postgres_password
+      - key: JWT_SECRET_FILE
+        value: /etc/secrets/jwt_secret
+
+  - type: static
+    name: wellbeing-frontend
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+
+databases:
+  - name: wellbeing-db
+    databaseName: wellbeing
+    user: wellbeing
+    region: singapore
+    plan: free
