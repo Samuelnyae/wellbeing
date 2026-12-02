@@ -1,9 +1,9 @@
-create table organizations (
+create table if not exists organizations (
   id uuid primary key,
   name text not null unique
 );
 
-create table teams (
+create table if not exists teams (
   id uuid primary key,
   organization_id uuid not null references organizations (id),
   name text not null,
@@ -11,7 +11,7 @@ create table teams (
   unique (id, organization_id)
 );
 
-create table users (
+create table if not exists users (
   id uuid primary key,
   organization_id uuid not null references organizations (id),
   team_id uuid,
@@ -22,9 +22,9 @@ create table users (
   foreign key (team_id, organization_id) references teams (id, organization_id),
   check ((role = 'EMPLOYEE' and team_id is not null) or (role = 'HR' and team_id is null))
 );
-create unique index users_email_lower_key on users (lower(email));
+create unique index if not exists users_email_lower_key on users (lower(email));
 
-create table check_ins (
+create table if not exists check_ins (
   id uuid primary key,
   employee_id uuid not null,
   organization_id uuid not null,
@@ -47,14 +47,15 @@ create table check_ins (
     )
   )
 );
-create unique index check_ins_one_draft_per_employee on check_ins (employee_id) where status = 'DRAFT';
-create index check_ins_org_submitted_idx on check_ins (organization_id, submitted_at) where status = 'SUBMITTED';
+create unique index if not exists check_ins_one_draft_per_employee on check_ins (employee_id) where status = 'DRAFT';
+create index if not exists check_ins_org_submitted_idx on check_ins (organization_id, submitted_at) where status = 'SUBMITTED';
 
-create function forbid_submitted_check_in_change() returns trigger language plpgsql as $$
+create or replace function forbid_submitted_check_in_change() returns trigger language plpgsql as $$
 begin
   raise exception 'submitted check-ins are immutable' using errcode = 'check_violation';
 end
 $$;
+drop trigger if exists check_ins_immutable on check_ins;
 create trigger check_ins_immutable
   before update or delete on check_ins
   for each row when (old.status = 'SUBMITTED')

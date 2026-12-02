@@ -139,6 +139,29 @@ def _insert_user(
     return user_id
 
 
+def _get_or_create_org(conn: DictConnection, name: str) -> UUID:
+    row = conn.execute("select id from organizations where name = %s", (name,)).fetchone()
+    if row is not None:
+        return row["id"]
+    org_id = uuid4()
+    conn.execute("insert into organizations (id, name) values (%s, %s)", (org_id, name))
+    return org_id
+
+
+def _get_or_create_team(conn: DictConnection, org_id: UUID, name: str) -> UUID:
+    row = conn.execute(
+        "select id from teams where organization_id = %s and name = %s", (org_id, name)
+    ).fetchone()
+    if row is not None:
+        return row["id"]
+    team_id = uuid4()
+    conn.execute(
+        "insert into teams (id, organization_id, name) values (%s, %s, %s)",
+        (team_id, org_id, name),
+    )
+    return team_id
+
+
 def _insert_submitted(
     conn: DictConnection, employee_id: UUID, org_id: UUID, team_id: UUID, s: Submission
 ) -> None:
@@ -167,7 +190,7 @@ def _insert_draft(
 
 def seed(conn: DictConnection, *, reset: bool, demo_password: str | None = None) -> str | None:
     """Seed the demo data and return its generated password, or None if already seeded."""
-    existing = conn.execute("select count(*) as n from organizations").fetchone()
+    existing = conn.execute("select count(*) as n from users").fetchone()
     assert existing is not None  # count(*) always yields a row
     if existing["n"] and not reset:
         return None
@@ -176,15 +199,10 @@ def seed(conn: DictConnection, *, reset: bool, demo_password: str | None = None)
     demo_password = demo_password or secrets.token_urlsafe(24)
     password_hash = hash_password(demo_password)
     for org in DATA:
-        org_id = uuid4()
-        conn.execute("insert into organizations (id, name) values (%s, %s)", (org_id, org.name))
+        org_id = _get_or_create_org(conn, org.name)
         _insert_user(conn, org_id, None, HR_EMAILS[org.name], password_hash, "HR")
         for team in org.teams:
-            team_id = uuid4()
-            conn.execute(
-                "insert into teams (id, organization_id, name) values (%s, %s, %s)",
-                (team_id, org_id, team.name),
-            )
+            team_id = _get_or_create_team(conn, org_id, team.name)
             for emp in team.employees:
                 email = f"{emp.name}@{org.domain}"
                 emp_id = _insert_user(conn, org_id, team_id, email, password_hash, "EMPLOYEE")

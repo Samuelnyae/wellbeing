@@ -30,7 +30,7 @@ Before the API's first successful deploy, add these two **Secret Files** under t
 - `postgres_password`: the password shown in the Render PostgreSQL connection details.
 - `jwt_secret`: a randomly generated value with at least 32 bytes.
 
-The Blueprint sets `DB_PASSWORD_FILE` and `JWT_SECRET_FILE` to `/etc/secrets/postgres_password` and `/etc/secrets/jwt_secret`. Do not put either secret in GitHub or in `render.yaml`. When the API starts, it creates the schema if needed and inserts the synthetic demo accounts if the database is empty. It does not reset a database that already has data. On first seed, the API generates a shared demo login password and prints it in the deploy logs.
+The Blueprint sets `DB_PASSWORD_FILE` and `JWT_SECRET_FILE` to `/etc/secrets/postgres_password` and `/etc/secrets/jwt_secret`. Do not put either secret in GitHub or in `render.yaml`. When the API starts, it safely applies the schema and seeds the synthetic demo accounts if there are no users. It does not reset existing user or check-in data. On first seed, the API generates a shared demo login password and prints it in the deploy logs.
 
 After Render assigns service URLs, set these service environment variables and redeploy:
 
