@@ -8,13 +8,15 @@ from app.config import Settings, load_settings
 from app.infrastructure.persistence.connection import connect
 from app.seed import seed
 
+DEMO_PASSWORD = "demo-password-123"
+
 
 def bootstrap(settings: Settings) -> str | None:
     """Create the demo schema and seed once; safe to call on each API startup."""
     schema = Path(__file__).parent / "infrastructure" / "persistence" / "schema.sql"
     with connect(settings) as conn:
         conn.execute(schema.read_text(encoding="utf-8"))
-        return seed(conn, reset=False)
+        return seed(conn, reset=False, demo_password=DEMO_PASSWORD)
 
 
 def main() -> None:

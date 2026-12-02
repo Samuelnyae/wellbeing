@@ -162,6 +162,23 @@ def _get_or_create_team(conn: DictConnection, org_id: UUID, name: str) -> UUID:
     return team_id
 
 
+def _demo_emails() -> list[str]:
+    employee_emails = [
+        f"{employee.name}@{org.domain}"
+        for org in DATA
+        for team in org.teams
+        for employee in team.employees
+    ]
+    return [*HR_EMAILS.values(), *employee_emails]
+
+
+def _set_demo_password(conn: DictConnection, password: str) -> None:
+    conn.execute(
+        "update users set password_hash = %s where lower(email) = any(%s)",
+        (hash_password(password), _demo_emails()),
+    )
+
+
 def _insert_submitted(
     conn: DictConnection, employee_id: UUID, org_id: UUID, team_id: UUID, s: Submission
 ) -> None:
@@ -193,6 +210,8 @@ def seed(conn: DictConnection, *, reset: bool, demo_password: str | None = None)
     existing = conn.execute("select count(*) as n from users").fetchone()
     assert existing is not None  # count(*) always yields a row
     if existing["n"] and not reset:
+        if demo_password is not None:
+            _set_demo_password(conn, demo_password)
         return None
     if reset:
         conn.execute("truncate check_ins, users, teams, organizations cascade")
