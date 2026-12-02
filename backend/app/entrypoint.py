@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
 
+from app.bootstrap_demo import bootstrap
 from app.config import load_settings
 from app.infrastructure.persistence.connection import DictConnection, connect
 from app.infrastructure.security.tokens import TokenService
@@ -34,4 +35,9 @@ def build_app(env: Mapping[str, str]) -> FastAPI:
 
 
 def create_production_app() -> FastAPI:
-    return build_app(os.environ)
+    env = os.environ
+    settings = load_settings(env)
+    demo_password = bootstrap(settings)
+    if demo_password is not None:
+        print(f"Seeded. Demo password for every synthetic account: {demo_password}")
+    return build_app(env)

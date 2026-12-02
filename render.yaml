@@ -8,7 +8,6 @@ services:
     region: singapore
     plan: free
     healthCheckPath: /health
-    initialDeployHook: python -m app.bootstrap_demo
     envVars:
       - key: DB_HOST
         fromDatabase:
